@@ -69,7 +69,7 @@ public final class ChunkRegionLoader {
     private static final Codec<BlockEntityType<?>> TYPE_CODEC = ChunkRegionLoader.getBlockEntityTypeCodec();
 
     public static BranchChunk.Status loadStatus(final CompoundTag nbt) {
-        return ChunkCode.ofStatus(ChunkStatus.byName(nbt.getString("Status").get()));
+        return ChunkCode.ofStatus(ChunkStatus.byName(nbt.getString(SerializableChunkData.STATUS_TAG).get()));
     }
 
     public static BranchChunk loadChunk(final ServerLevel world, final int chunkX, final int chunkZ,
@@ -85,10 +85,10 @@ public final class ChunkRegionLoader {
         }
 
         final ChunkPos chunkPos = new ChunkPos(chunkX, chunkZ);
-        final ChunkStatus chunkStatus = (ChunkStatus) nbt.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
+        final ChunkStatus chunkStatus = (ChunkStatus) nbt.read(SerializableChunkData.STATUS_TAG, ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
         final UpgradeData upgradeData = (UpgradeData) nbt.getCompound("UpgradeData")
                 .map(nbtItem -> new UpgradeData(nbtItem, world)).orElse(UpgradeData.EMPTY);
-        final boolean isLightOn = ((ChunkStatus) nbt.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY))
+        final boolean isLightOn = ((ChunkStatus) nbt.read(SerializableChunkData.STATUS_TAG, ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY))
                 .isOrAfter(ChunkStatus.LIGHT)
                 && (nbt.get("isLightOn") != null
                         || (nbt.getIntOr("starlight.light_version", -1) == 6)); // Latest version is 9, but we need to
@@ -336,7 +336,7 @@ public final class ChunkRegionLoader {
             }
         }
 
-        final boolean isLightOn = ((ChunkStatus) nbt.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY))
+        final boolean isLightOn = ((ChunkStatus) nbt.read(SerializableChunkData.STATUS_TAG, ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY))
                 .isOrAfter(ChunkStatus.LIGHT)
                 && (nbt.get("isLightOn") != null || nbt.getIntOr("starlight.light_version", -1) == 6);
         final boolean hasSkyLight = world.dimensionType().hasSkyLight();
@@ -369,7 +369,7 @@ public final class ChunkRegionLoader {
         nbt.putInt("zPos", chunkPos.z());
         nbt.putLong("LastUpdate", world.getGameTime());
         nbt.putLong("InhabitedTime", chunk.getInhabitedTime());
-        nbt.putString("Status", chunk.getPersistedStatus().getName());
+        nbt.putString(SerializableChunkData.STATUS_TAG, chunk.getPersistedStatus().getName());
         final BlendingData blendingData = chunk.getBlendingData();
         if (blendingData != null) {
             BlendingData.Packed.CODEC.encodeStart(NbtOps.INSTANCE, blendingData.pack()).resultOrPartial(sx -> {

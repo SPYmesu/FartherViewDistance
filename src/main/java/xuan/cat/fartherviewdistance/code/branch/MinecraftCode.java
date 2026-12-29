@@ -1,8 +1,6 @@
 package xuan.cat.fartherviewdistance.code.branch;
 
 import java.io.IOException;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 import org.bukkit.World;
@@ -21,6 +19,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
 import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -41,10 +40,10 @@ public final class MinecraftCode implements BranchMinecraft {
     public BranchNBT getChunkNBTFromDisk(final World world, final int chunkX, final int chunkZ) throws IOException {
         CompoundTag nbt = null;
         try {
-            final CompletableFuture<Optional<CompoundTag>> futureNBT = ((CraftWorld) world).getHandle()
-                    .getChunkSource().chunkMap.read(new ChunkPos(chunkX, chunkZ));
-            final Optional<CompoundTag> optionalNBT = futureNBT.get();
-            nbt = optionalNBT.orElse(null);
+            final ChunkMap chunkMap = ((CraftWorld) world).getHandle().getChunkSource().chunkMap;
+            // read() gives the chunk as it lies on disk: one an older version saved has to be upgraded first,
+            // or its block palette does not decode and the chunk is sent as air
+            nbt = chunkMap.read(new ChunkPos(chunkX, chunkZ)).get().map(chunkMap::upgradeChunkTag).orElse(null);
         } catch (InterruptedException | ExecutionException ignored) {
         }
         return nbt != null ? new ChunkNBT(nbt) : null;
